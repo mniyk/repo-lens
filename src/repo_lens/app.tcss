@@ -35,7 +35,6 @@ Screen { background: black; color: white; }
 
 #history { height: 1fr; padding: 0 1; background: black; color: white; }
 .entry { margin-bottom: 1; background: black; color: white; }
-.tool { background: black; color: #722f37; }
 .separator { color: #722f37; background: black; margin: 0 0 1 0; }
 .answer { padding: 0; margin-bottom: 1; background: black; color: white; }
 .answer MarkdownHeader { color: white; background: black; text-style: bold; margin: 1 0 0 0; content-align: left middle; }

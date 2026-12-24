@@ -9,13 +9,12 @@ repo-lens clones a repository once, shows its files as a tree, and answers your 
 - Add, update and delete GitHub repositories (public repositories only)
 - Browse the cloned files in a tree
 - Ask questions about the selected repository, or about a file or folder selected in the tree
-- See which files the agent reads while it answers
 - Answers rendered as Markdown
 - Q&A history saved per repository; the last 5 Q&As are passed to the agent as context
 
 ## Requirements
 
-- Python 3.12+
+- Python 3.13+
 - [uv](https://docs.astral.sh/uv/)
 - git
 - A Claude subscription, signed in with Claude Code (no API key needed)
@@ -68,4 +67,3 @@ Deleting a repository also deletes its clone and its history.
 ## License
 
 MIT
-

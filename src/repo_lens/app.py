@@ -285,21 +285,23 @@ class RepoLensApp(App):
             self.add_entry(slug, Rule(classes="separator"))
         self.add_entry(slug, question_entry(question))
         history = self.registry.load_history(slug)
+        self.notify(f"Asking about {slug}...")
         failed = False
         try:
             async for kind, text in qa.ask(question, self.registry.clone_path(slug), history):
-                if kind == "tool":
-                    self.add_entry(slug, Static(f"  {text}", classes="tool"))
-                elif kind == "answer":
+                if kind == "answer":
                     history.append((question, text))
                     self.registry.save_history(slug, history)
                     self.add_entry(slug, *answer_entry(text))
+                    self.notify(f"Answered {slug}")
                 else:
                     failed = True
                     self.add_entry(slug, Static(f"error> {text}", classes="error"))
+                    self.notify(f"Failed to answer {slug}", severity="error")
         except Exception as e:
             if not failed:
                 self.add_entry(slug, Static(f"error> {e}", classes="error"))
+                self.notify(f"Failed to answer {slug}", severity="error")
         finally:
             for question_input in self.query("#question").results(Input):
                 question_input.disabled = False

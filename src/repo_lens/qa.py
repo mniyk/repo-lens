@@ -1,13 +1,7 @@
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from claude_agent_sdk import (
-    AssistantMessage,
-    ClaudeAgentOptions,
-    ResultMessage,
-    ToolUseBlock,
-    query,
-)
+from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 
 READ_ONLY_TOOLS = ["Read", "Grep", "Glob"]
 HISTORY_LIMIT = 5
@@ -32,20 +26,10 @@ def build_prompt(question: str, history: list[tuple[str, str]]) -> str:
     return "\n".join(lines)
 
 
-def describe(tool: ToolUseBlock, cwd: Path) -> str:
-    args = tool.input
-    target = args.get("file_path") or args.get("pattern") or ""
-    try:
-        target = str(Path(target).relative_to(cwd))
-    except ValueError:
-        pass
-    return f"{tool.name} {target}".strip()
-
-
 async def ask(
     question: str, cwd: Path, history: list[tuple[str, str]]
 ) -> AsyncIterator[tuple[str, str]]:
-    """Yield ("tool", description) while working, then ("answer", text) or ("error", text)."""
+    """Yield ("answer", text) or ("error", text)."""
     options = ClaudeAgentOptions(
         cwd=str(cwd),
         model="haiku",
@@ -56,11 +40,7 @@ async def ask(
         setting_sources=[],
     )
     async for message in query(prompt=build_prompt(question, history), options=options):
-        if isinstance(message, AssistantMessage):
-            for block in message.content:
-                if isinstance(block, ToolUseBlock):
-                    yield "tool", describe(block, cwd)
-        elif isinstance(message, ResultMessage):
+        if isinstance(message, ResultMessage):
             if message.is_error:
                 yield "error", message.result or message.subtype
             else:
