@@ -203,9 +203,7 @@ class RepoLensApp(App):
 
     @on(Tree.NodeHighlighted, "#tree")
     def show_target(self) -> None:
-        target = self.target
-        placeholder = f"Question about {target}>" if target else "Question>"
-        self.query_one("#question", Input).placeholder = placeholder
+        self.query_one("#question", Input).border_title = self.target
 
     def show_history(self) -> None:
         panel = self.query_one("#history", VerticalScroll)
