@@ -2,7 +2,7 @@ Screen { background: black; color: white; }
 
 #body { height: 1fr; background: black; }
 
-#left { width: 28; border-right: solid #722f37; background: black; }
+#left { width: 36; border-right: solid #722f37; background: black; }
 #right { width: 1fr; background: black; }
 
 #repos-title, #tree-title, #history-title {
