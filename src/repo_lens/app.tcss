@@ -1,5 +1,3 @@
-/* 文字: 白 / 背景: 黒 / それ以外(線・選択・キー): ワインレッド */
-
 Screen { background: black; color: white; }
 
 #body { height: 1fr; background: black; }
@@ -14,18 +12,14 @@ Screen { background: black; color: white; }
     color: white;
 }
 
-/* リポジトリ一覧 */
 #repos { height: 1fr; background: black; color: white; background-tint: 0%; }
 #repos > ListItem { background: black; color: white; }
 #repos > ListItem.-highlight,
 #repos:focus > ListItem.-highlight { background: black; color: #722f37; text-style: bold; }
-#repo-buttons { padding: 0 1; background: black; color: white; }
 
-/* サブタイトル下の余白と、RepositoriesとTreeの区切り線 */
 #repos-title, #tree-title, #history-title { width: 100%; margin-bottom: 1; }
 #tree-title { border-top: solid #722f37; }
 
-/* ツリー */
 #tree { height: 1fr; background: black; color: white; background-tint: 0%; }
 #tree:focus { background-tint: 0%; }
 #tree > .tree--guides,
@@ -39,15 +33,12 @@ Screen { background: black; color: white; }
 #tree > .tree--highlight-line,
 #tree:focus > .tree--highlight-line { background: black; }
 
-/* 履歴 */
 #history { height: 1fr; padding: 0 1; background: black; color: white; }
 .entry { margin-bottom: 1; background: black; color: white; }
 
-/* 入力欄 */
 #question { dock: bottom; background: black; color: white; border: solid #722f37; }
 #question:focus { background: black; border: solid #722f37; background-tint: 0%; }
 
-/* スクロールバー */
 #repos, #tree, #history {
     scrollbar-background: black;
     scrollbar-background-hover: black;
@@ -57,9 +48,21 @@ Screen { background: black; color: white; }
     scrollbar-color-active: #722f37;
 }
 
-/* フッター */
 Footer { background: black; color: white; }
 Footer FooterKey { background: black; color: white; }
 Footer FooterKey .footer-key--key { background: black; color: #722f37; text-style: bold; }
 Footer FooterKey .footer-key--description { background: black; color: white; }
+
+AddRepoScreen, ConfirmDeleteScreen { align: center middle; background: black 60%; }
+.dialog {
+    width: 60;
+    height: auto;
+    padding: 1 2;
+    background: black;
+    color: white;
+    border: solid #722f37;
+}
+.dialog-title { text-style: bold; margin-bottom: 1; color: white; background: black; }
+.dialog Input { background: black; color: white; border: solid #722f37; }
+.dialog Input:focus { background: black; border: solid #722f37; background-tint: 0%; }
 
