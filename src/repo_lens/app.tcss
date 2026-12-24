@@ -56,6 +56,7 @@ Screen { background: black; color: white; }
 
 #question { dock: bottom; background: black; color: white; border: solid #722f37; }
 #question:focus { background: black; border: solid #722f37; background-tint: 0%; }
+#question { border-title-color: white; border-title-background: black; border-title-align: left; }
 
 #repos, #tree, #history {
     scrollbar-background: black;
