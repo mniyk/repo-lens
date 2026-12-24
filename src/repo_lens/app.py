@@ -3,6 +3,7 @@ from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.geometry import Offset
 from textual.screen import ModalScreen
 from textual.widgets import (
     DirectoryTree,
@@ -21,7 +22,38 @@ from repo_lens import config, qa
 from repo_lens.repos import RepoError, RepoRegistry
 
 
-class QuestionInput(Input, inherit_bindings=False):
+class ImeInput(Input):
+    """Input that shows the real terminal cursor so IME popups appear at the caret."""
+
+    def validate__cursor_visible(self, visible: bool) -> bool:
+        return False
+
+    @property
+    def cursor_screen_offset(self) -> Offset:
+        x, y, _, _ = self.content_region
+        scroll_x, _ = self.scroll_offset
+        return Offset(x + self._position_to_cell(self.cursor_position) - scroll_x, y)
+
+    def on_focus(self) -> None:
+        self.app.call_after_refresh(sync_terminal_cursor, self.app)
+
+    def on_blur(self) -> None:
+        self.app.call_after_refresh(sync_terminal_cursor, self.app)
+
+
+def sync_terminal_cursor(app: App) -> None:
+    """Show the terminal cursor at the caret only while an ImeInput has focus."""
+    focused = app.focused
+    show = isinstance(focused, ImeInput)
+    if show:
+        app.cursor_position = focused.cursor_screen_offset
+        focused.refresh()
+    if app._driver is not None and not app.is_headless:
+        app._driver.write("\x1b[?25h" if show else "\x1b[?25l")
+        app._driver.flush()
+
+
+class QuestionInput(ImeInput, inherit_bindings=False):
     BINDINGS = [
         Binding("delete", "delete_right", "Delete character right", show=False)
         if b.action == "delete_right"
@@ -63,7 +95,7 @@ class AddRepoScreen(ModalScreen[str | None]):
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
             yield Label("Add repository", classes="dialog-title")
-            yield Input(placeholder="https://github.com/owner/repo")
+            yield ImeInput(placeholder="https://github.com/owner/repo")
         yield Footer()
 
     def action_submit(self) -> None:
