@@ -1,11 +1,23 @@
+from rich.text import Text
 from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import DirectoryTree, Footer, Input, Label, ListItem, ListView, Static
+from textual.widgets import (
+    DirectoryTree,
+    Footer,
+    Input,
+    Label,
+    ListItem,
+    ListView,
+    Markdown,
+    Rule,
+    Static,
+    Tree,
+)
 
-from repo_lens import config
+from repo_lens import config, qa
 from repo_lens.repos import RepoError, RepoRegistry
 
 
@@ -15,6 +27,17 @@ class QuestionInput(Input, inherit_bindings=False):
         if b.action == "delete_right"
         else b
         for b in Input.BINDINGS
+    ]
+
+
+def question_entry(question: str) -> Static:
+    return Static(Text.assemble(("you> ", "bold #722f37"), question), classes="entry")
+
+
+def answer_entry(answer: str) -> list[Static | Markdown]:
+    return [
+        Static(Text("claude>", style="bold #3f7a5a")),
+        Markdown(answer, classes="answer", open_links=False),
     ]
 
 
@@ -80,6 +103,7 @@ class RepoLensApp(App):
         self.registry = RepoRegistry()
         config.CLONES_DIR.mkdir(parents=True, exist_ok=True)
         self.slugs: list[str] = []
+        self.histories: dict[str, list[tuple[str, str]]] = {}
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="body"):
@@ -122,15 +146,51 @@ class RepoLensApp(App):
         self.show_selection()
 
     def show_selection(self) -> None:
-        for item, slug in zip(self.query("#repos ListItem"), self.slugs):
+        for label, slug in zip(self.query("#repos Label"), self.slugs):
             mark = "▶" if slug == self.selected else " "
-            item.query_one(Label).update(f"{mark} {slug}")
+            label.update(f"{mark} {slug}")
 
         tree = self.query_one("#tree", RepoTree)
         path = self.registry.clone_path(self.selected) if self.selected else None
         tree.display = path is not None and path.exists()
         if tree.display:
             tree.path = path
+
+        self.show_target()
+        self.show_history()
+
+    @property
+    def target(self) -> str | None:
+        tree = self.query_one("#tree", RepoTree)
+        node = tree.cursor_node
+        if not tree.display or node is None or node is tree.root or node.data is None:
+            return None
+        if not node.data.path.is_relative_to(tree.path):
+            return None
+        relative = node.data.path.relative_to(tree.path).as_posix()
+        return relative + "/" if node.data.path.is_dir() else relative
+
+    @on(Tree.NodeHighlighted, "#tree")
+    def show_target(self) -> None:
+        target = self.target
+        placeholder = f"Question about {target}>" if target else "Question>"
+        self.query_one("#question", Input).placeholder = placeholder
+
+    def show_history(self) -> None:
+        panel = self.query_one("#history", VerticalScroll)
+        panel.remove_children()
+        for i, (question, answer) in enumerate(self.histories.get(self.selected, [])):
+            if i:
+                panel.mount(Rule(classes="separator"))
+            panel.mount(question_entry(question), *answer_entry(answer))
+        panel.scroll_end(animate=False)
+
+    def add_entry(self, slug: str, *widgets) -> None:
+        if slug != self.selected:
+            return
+        panel = self.query_one("#history", VerticalScroll)
+        panel.mount(*widgets)
+        panel.scroll_end(animate=False)
 
     def action_add(self) -> None:
         self.push_screen(AddRepoScreen(), self.add_repo)
@@ -179,11 +239,36 @@ class RepoLensApp(App):
     @on(Input.Submitted, "#question")
     def ask(self, event: Input.Submitted) -> None:
         text = event.value.strip()
-        if not text:
+        if not text or self.selected is None:
             return
-        history = self.query_one("#history", VerticalScroll)
-        history.mount(Static(f"you> {text}", classes="entry"))
-        history.mount(Static("claude> (not connected yet)", classes="entry"))
-        history.scroll_end(animate=False)
+        if self.target:
+            text = f"[{self.target}] {text}"
         event.input.value = ""
+        event.input.disabled = True
+        self.answer(self.selected, text)
+
+    @work
+    async def answer(self, slug: str, question: str) -> None:
+        if self.query_one("#history", VerticalScroll).children:
+            self.add_entry(slug, Rule(classes="separator"))
+        self.add_entry(slug, question_entry(question))
+        history = self.histories.setdefault(slug, [])
+        failed = False
+        try:
+            async for kind, text in qa.ask(question, self.registry.clone_path(slug), history):
+                if kind == "tool":
+                    self.add_entry(slug, Static(f"  {text}", classes="tool"))
+                elif kind == "answer":
+                    history.append((question, text))
+                    self.add_entry(slug, *answer_entry(text))
+                else:
+                    failed = True
+                    self.add_entry(slug, Static(f"error> {text}", classes="error"))
+        except Exception as e:
+            if not failed:
+                self.add_entry(slug, Static(f"error> {e}", classes="error"))
+        finally:
+            for question_input in self.query("#question").results(Input):
+                question_input.disabled = False
+                question_input.focus()
 

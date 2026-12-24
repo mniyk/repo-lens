@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "claude-agent-sdk>=0.2.205",
     "textual>=8.2.8",
 ]
 

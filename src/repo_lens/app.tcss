@@ -35,6 +35,24 @@ Screen { background: black; color: white; }
 
 #history { height: 1fr; padding: 0 1; background: black; color: white; }
 .entry { margin-bottom: 1; background: black; color: white; }
+.tool { background: black; color: #722f37; }
+.separator { color: #722f37; background: black; margin: 0 0 1 0; }
+.answer { padding: 0; margin-bottom: 1; background: black; color: white; }
+.answer MarkdownHeader { color: white; background: black; text-style: bold; margin: 1 0 0 0; content-align: left middle; }
+.answer MarkdownBullet { color: #722f37; }
+.answer MarkdownFence { background: black; border-left: solid #722f37; margin: 0 0 1 0; }
+.answer MarkdownFence > Label { padding: 0 1; }
+.answer MarkdownBlockQuote { background: black; border-left: outer #722f37; }
+.answer MarkdownBlock > .code_inline { background: black; color: #722f37; }
+.answer MarkdownBlock {
+    link-color: white;
+    link-background: black;
+    link-style: none;
+    link-color-hover: white;
+    link-background-hover: black;
+    link-style-hover: none;
+}
+.error { margin-bottom: 1; background: black; color: #722f37; text-style: bold; }
 
 #question { dock: bottom; background: black; color: white; border: solid #722f37; }
 #question:focus { background: black; border: solid #722f37; background-tint: 0%; }
