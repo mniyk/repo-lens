@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import json
 import os
@@ -76,6 +78,23 @@ class RepoRegistry:
         self.repos = [r for r in self.repos if r.slug != slug]
         self.save()
         self.delete_clone(slug)
+        self.history_path(slug).unlink(missing_ok=True)
+
+    def history_path(self, slug: str) -> Path:
+        return config.HISTORY_DIR / f"{slug}.json"
+
+    def load_history(self, slug: str) -> list[tuple[str, str]]:
+        path = self.history_path(slug)
+        if not path.exists():
+            return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return [(h["question"], h["answer"]) for h in data]
+
+    def save_history(self, slug: str, history: list[tuple[str, str]]) -> None:
+        path = self.history_path(slug)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = [{"question": q, "answer": a} for q, a in history]
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
     async def update(self, slug: str) -> None:
         path = str(self.clone_path(slug))

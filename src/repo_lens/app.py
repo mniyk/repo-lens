@@ -103,7 +103,6 @@ class RepoLensApp(App):
         self.registry = RepoRegistry()
         config.CLONES_DIR.mkdir(parents=True, exist_ok=True)
         self.slugs: list[str] = []
-        self.histories: dict[str, list[tuple[str, str]]] = {}
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="body"):
@@ -152,8 +151,8 @@ class RepoLensApp(App):
 
         tree = self.query_one("#tree", RepoTree)
         path = self.registry.clone_path(self.selected) if self.selected else None
-        tree.display = path is not None and path.exists()
-        if tree.display:
+        tree.visible = path is not None and path.exists()
+        if tree.visible:
             tree.path = path
 
         self.show_target()
@@ -163,7 +162,7 @@ class RepoLensApp(App):
     def target(self) -> str | None:
         tree = self.query_one("#tree", RepoTree)
         node = tree.cursor_node
-        if not tree.display or node is None or node is tree.root or node.data is None:
+        if not tree.visible or node is None or node is tree.root or node.data is None:
             return None
         if not node.data.path.is_relative_to(tree.path):
             return None
@@ -179,7 +178,8 @@ class RepoLensApp(App):
     def show_history(self) -> None:
         panel = self.query_one("#history", VerticalScroll)
         panel.remove_children()
-        for i, (question, answer) in enumerate(self.histories.get(self.selected, [])):
+        history = self.registry.load_history(self.selected) if self.selected else []
+        for i, (question, answer) in enumerate(history):
             if i:
                 panel.mount(Rule(classes="separator"))
             panel.mount(question_entry(question), *answer_entry(answer))
@@ -252,7 +252,7 @@ class RepoLensApp(App):
         if self.query_one("#history", VerticalScroll).children:
             self.add_entry(slug, Rule(classes="separator"))
         self.add_entry(slug, question_entry(question))
-        history = self.histories.setdefault(slug, [])
+        history = self.registry.load_history(slug)
         failed = False
         try:
             async for kind, text in qa.ask(question, self.registry.clone_path(slug), history):
@@ -260,6 +260,7 @@ class RepoLensApp(App):
                     self.add_entry(slug, Static(f"  {text}", classes="tool"))
                 elif kind == "answer":
                     history.append((question, text))
+                    self.registry.save_history(slug, history)
                     self.add_entry(slug, *answer_entry(text))
                 else:
                     failed = True
