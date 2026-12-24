@@ -18,6 +18,7 @@ Screen { background: black; color: white; }
 #repos:focus > ListItem.-highlight { background: black; color: #722f37; text-style: bold; }
 
 #repos-title, #tree-title, #history-title { width: 100%; margin-bottom: 1; }
+#repos-title, #history-title { margin: 1 0 1 0; }
 #tree-title { border-top: solid #722f37; }
 
 #tree { height: 1fr; background: black; color: white; background-tint: 0%; }
